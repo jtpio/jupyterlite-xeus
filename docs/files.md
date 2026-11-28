@@ -16,6 +16,13 @@ This feature depends on either the service worker ([which may not be available i
 
 See [accessing files from a kernel](https://jupyterlite.readthedocs.io/en/stable/howto/content/python.html) for more information.
 
+The files are available under `/drive` before the interpreter of the kernel starts. For example, a Python kernel can import the modules of a `src` folder of the content when a `.pth` file of the environment adds this folder to the Python path:
+
+```bash
+echo "/drive/src" > src.pth
+jupyter lite build --XeusAddon.mounts="src.pth:/lib/python3.13/site-packages"
+```
+
 ### Making it more robust
 
 To make things more robust, you can embed the JupyterLite content into the xeus kernel.

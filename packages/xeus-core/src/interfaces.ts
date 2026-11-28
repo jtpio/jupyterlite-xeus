@@ -131,5 +131,15 @@ export namespace IXeusWorkerKernel {
      * worker of the same kernel. Instantiating it skips the compilation.
      */
     wasmModule?: any;
+    /**
+     * The location of the kernel. It gives the drive that the worker mounts
+     * before the interpreter starts: the default drive when it is not set.
+     */
+    location?: string;
   }
 }
+
+/**
+ * The mount point of the drive in the file system of the kernel.
+ */
+export const DRIVE_MOUNTPOINT = '/drive';

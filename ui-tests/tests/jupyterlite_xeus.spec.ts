@@ -268,6 +268,33 @@ test.describe('General Tests', () => {
     expect(cellContent).toContain(name);
   });
 
+  test('the kernel should import from a drive folder on the Python path', async ({
+    page
+  }) => {
+    await page.goto('lab/index.html');
+
+    // Create a Python notebook
+    const xpython = page
+      .locator('[title="Python 3.13 (XPython) [env-default]"]')
+      .first();
+    await xpython.click();
+
+    await page.locator('#jp-main-statusbar').getByText('Idle').waitFor();
+
+    // A .pth file of the environment adds /drive/src to the Python path when
+    // the interpreter starts.
+    await page.notebook.setCell(
+      0,
+      'code',
+      'import on_the_drive; on_the_drive.MESSAGE'
+    );
+    await page.notebook.runCell(0);
+
+    const cell = await page.notebook.getCellOutput(0);
+    const cellContent = await cell?.textContent();
+    expect(cellContent).toContain('imported from the drive');
+  });
+
   // test('Stdin using python kernel', async ({ page }) => {
   //   await page.goto('lab/index.html');
 

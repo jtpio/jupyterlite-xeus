@@ -15,6 +15,7 @@ import type { IKernel } from '@jupyterlite/services';
 import { DriveContentsProcessor } from '@jupyterlite/services';
 
 import type { IXeusWorkerKernel } from './interfaces';
+import { DRIVE_MOUNTPOINT } from './interfaces';
 
 /**
  * Compiled kernel wasm modules, shared by all kernels of this page.
@@ -79,6 +80,7 @@ export abstract class WebWorkerKernelBase implements IKernel {
       mountDrive: options.mountDrive,
       kernelSpec: options.kernelSpec,
       browsingContextId: options.browsingContextId,
+      location: options.location,
       ...extraInitOptions
     };
 
@@ -264,26 +266,12 @@ export abstract class WebWorkerKernelBase implements IKernel {
   }
 
   protected async initFileSystem(options: WebWorkerKernelBase.IOptions) {
-    let driveName: string;
-    let localPath: string;
-
-    if (options.location.includes(':')) {
-      const parts = options.location.split(':');
-      driveName = parts[0];
-      localPath = parts[1];
-    } else {
-      driveName = '';
-      localPath = options.location;
-    }
+    // The worker mounts the drive before the interpreter starts.
+    const localPath = options.location.includes(':')
+      ? options.location.split(':')[1]
+      : options.location;
 
     await this.remoteKernel.ready();
-
-    await this.remoteKernel.mount(
-      driveName,
-      '/drive',
-      PageConfig.getBaseUrl(),
-      options.browsingContextId
-    );
 
     const filesLocalPath = `/files/${localPath}`;
     if (localPath && (await this.remoteKernel.isDir(filesLocalPath))) {
@@ -291,7 +279,7 @@ export abstract class WebWorkerKernelBase implements IKernel {
     } else if (await this.remoteKernel.isDir('/files')) {
       await this.remoteKernel.cd('/files');
     } else {
-      await this.remoteKernel.cd(`/drive/${localPath}`);
+      await this.remoteKernel.cd(`${DRIVE_MOUNTPOINT}/${localPath}`);
     }
   }
 

@@ -3,6 +3,7 @@
 // Distributed under the terms of the Modified BSD License.
 
 import type { IXeusWorkerKernel } from './interfaces';
+import { DRIVE_MOUNTPOINT } from './interfaces';
 import type { PycCache } from './pyc-cache';
 import type {
   ILogger,
@@ -196,7 +197,7 @@ export abstract class XeusRemoteKernelBase {
   }
 
   async initialize(options: IXeusWorkerKernel.IOptions): Promise<void> {
-    const { baseUrl, browsingContextId, kernelSpec } = options;
+    const { baseUrl, browsingContextId, kernelSpec, location } = options;
 
     this.logger = this.initializeLogger(options);
 
@@ -218,6 +219,24 @@ export abstract class XeusRemoteKernelBase {
       await waitRunDependencies(this.Module);
 
       await this.initializeFileSystem(options);
+
+      // Mount the drive before the interpreter starts, so that the interpreter
+      // finds the files of the drive at startup, for example a folder of the
+      // drive on the Python path.
+      if (this.Module.FS) {
+        const driveName = location?.includes(':') ? location.split(':')[0] : '';
+        // Keep the working directory: the kernel changes to its location once
+        // it is ready.
+        const cwd = this.Module.FS.cwd();
+        await this.mount(
+          driveName,
+          DRIVE_MOUNTPOINT,
+          baseUrl,
+          browsingContextId
+        );
+        this.Module.FS.chdir(cwd);
+      }
+
       await this.restorePycCache(options);
       await this.initializeInterpreter(options);
       this.initializeStdin(baseUrl, browsingContextId);

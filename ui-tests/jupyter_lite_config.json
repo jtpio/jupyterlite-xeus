@@ -9,6 +9,7 @@
       "env-javascript.yml",
       "env-python.yml",
       "env-r.yml"
-    ]
+    ],
+    "mounts": ["drive-src.pth:/lib/python3.13/site-packages"]
   }
 }
